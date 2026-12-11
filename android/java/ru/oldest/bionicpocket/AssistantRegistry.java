@@ -68,6 +68,25 @@ public final class AssistantRegistry {
         if(!same){key=UUID.randomUUID().toString();JSONObject c=new JSONObject();put(c,"profileId",id);put(c,"origin",origin);put(c,"privateLan",lan);put(c,"token",encrypt(secret));put(c,"helperId","");put(all,key,c);}
         put(o,"name",name.trim());put(o,"connectionId",key);put(o,"disabled",false);p.edit().putString("assistantProfiles",profiles.toString()).putString("assistantConnections",all.toString()).commit();return id;
     }
+    /** Register advertised helpers through the same pinned encrypted connection without replacing old requests. */
+    public static synchronized void discover(SharedPreferences p,Connection source,JSONArray advertised)throws IOException {
+        if(advertised==null)return;
+        JSONArray profiles=list(p);JSONObject all=connections(p),original=all.optJSONObject(source.id);
+        if(original==null)throw new IOException("Assistant connection disappeared");
+        for(int i=0;i<advertised.length();i++){
+            JSONObject item=advertised.optJSONObject(i);
+            if(item==null||!"hermes".equals(item.optString("id")))continue;
+            String id="hermes-"+source.profileId;
+            JSONObject existing=profile(p,id);
+            if(existing!=null)continue;
+            String key=UUID.randomUUID().toString();JSONObject connection=new JSONObject();
+            put(connection,"profileId",id);put(connection,"origin",source.origin);put(connection,"privateLan",source.privateLan);
+            put(connection,"token",original.optString("token"));put(connection,"helperId","hermes");put(all,key,connection);
+            JSONObject helper=new JSONObject();put(helper,"id",id);put(helper,"name","Hermes");put(helper,"connectionId",key);
+            put(helper,"selectedModel","qwen4-standard");profiles.put(helper);
+        }
+        p.edit().putString("assistantProfiles",profiles.toString()).putString("assistantConnections",all.toString()).commit();
+    }
     public static synchronized void remove(SharedPreferences p,String id){JSONArray a=list(p);for(int i=0;i<a.length();i++)if(id.equals(a.optJSONObject(i).optString("id")))put(a.optJSONObject(i),"disabled",true);p.edit().putString("assistantProfiles",a.toString()).commit();}
     public static synchronized void identity(SharedPreferences p,String id,String connectionId,String actual)throws IOException{JSONObject all=connections(p),c=all.optJSONObject(connectionId);if(c==null||!id.equals(c.optString("profileId"))||actual.isEmpty())throw new IOException("Мост не сообщил свою идентичность");String expected=c.optString("helperId");if(!expected.isEmpty()&&!expected.equals(actual))throw new IOException("Адрес отвечает другим помощником: "+actual);put(c,"helperId",actual);p.edit().putString("assistantConnections",all.toString()).commit();}
     public static String modelName(SharedPreferences p,String id,String model,String fallback){JSONObject o=profile(p,id),labels=o==null?null:o.optJSONObject("modelLabels");return labels==null?fallback:labels.optString(model,fallback);}
