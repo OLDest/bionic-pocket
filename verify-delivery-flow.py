@@ -32,7 +32,7 @@ json_double=r'''
 // Replace only Android credential storage; actual registry/AES logic has its own JVM suite.
 static class AssistantRegistry {
  static class Connection {
-  final String profileId,origin;Connection(String id,String value){profileId=id;origin=value;}
+  final String profileId,origin,helperId;Connection(String id,String value){profileId=id;origin=value;helperId=id;}
   String token(){return "fixture-"+profileId;}
   String validate()throws IOException{String base=AssistantEndpoint.validate(profileId,origin,"domovoy".equals(profileId));if("domovoy".equals(profileId))AssistantEndpoint.requirePrivateAddress(base);return base;}
  }
@@ -163,6 +163,10 @@ api=r'''
       status=code;body=data;try{p.api("/mobile/jobs/fixed-id",null);throw new AssertionError("HTTP error accepted");}catch(ApiException error){check(error.status==code,"HTTP status lost: "+code);}
     }
     status=200;body="{}";check(p.api("/mobile/messages",new JSONObject())!=null,"success rejected");
+    p.apiAt("hermes","https://original.invalid","/mobile/config",null);
+    check(lastUrl.equals("https://original.invalid/mobile/config?assistant=hermes"),"Hermes received Gonets configuration");
+    p.apiAt("hermes","https://original.invalid","/mobile/jobs/fixed-id",null);
+    check(lastUrl.equals("https://original.invalid/mobile/jobs/fixed-id"),"Hermes job source changed");
     p.server="https://changed.invalid";
     p.apiFor(new JSONObject().put("assistantId","gonets").put("endpoint","https://original.invalid"),"/mobile/jobs/fixed-id",null);
     check(lastUrl.equals("https://original.invalid/mobile/jobs/fixed-id"),"pending request followed changed server settings");
