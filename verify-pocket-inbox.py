@@ -16,13 +16,23 @@ history=(root/'android/java/ru/oldest/bionicpocket/ChatHistory.java').read_text(
 history=history[history.index('final class ChatHistory'):].replace('final class ChatHistory','static final class ChatHistory',1)
 namespace['source']=(root/'android/java/ru/oldest/bionicpocket/PocketInbox.java').read_text(encoding='utf-8')
 merge=extract('    static JSONArray merge(').replace('MainActivity.','')
+connections=extract('    static ArrayList<AssistantRegistry.Connection> connections(')
 program='import java.util.*;\npublic class PocketInboxProbe {\n'+doubles[doubles.index('static class JSONObject'):]+'''
 static class JSONException extends RuntimeException {}
+interface SharedPreferences {}
+// Replace credential storage only; execute the actual source-connection selection below.
+static class AssistantRegistry {
+ static class Connection {final String origin="https://bridge",helperId;Connection(String helper){helperId=helper;}}
+ static JSONArray profiles(SharedPreferences prefs){return new JSONArray().put(new JSONObject().put("id","gonets")).put(new JSONObject().put("id","hermes")).put(new JSONObject().put("id","domovoy"));}
+ static Connection current(SharedPreferences prefs,String id){return new Connection(id);}
+}
 static void put(JSONObject object,String key,Object value){object.put(key,value);}
 static long serverTime(String time){try{return java.time.Instant.parse(time).toEpochMilli();}catch(Exception ignored){return 0;}}
-'''+methods+'\n'+history+'\n'+merge+r'''
+'''+methods+'\n'+history+'\n'+merge+'\n'+connections+r'''
 static JSONObject reply(String id,String source,String version){return new JSONObject().put("handoffId",id).put("requestId",id).put("chatId",source).put("version",version).put("status","completed").put("message","result "+version).put("updatedAt","2026-11-26T10:00:00Z");}
 public static void main(String[] args){
+    ArrayList<AssistantRegistry.Connection> sources=connections(null);
+    check(sources.size()==2&&"gonets".equals(sources.get(0).helperId)&&"domovoy".equals(sources.get(1).helperId),"Hermes consumed a sibling Codex inbox");
     JSONArray chats=new JSONArray();JSONObject receipts=new JSONObject();JSONObject first=reply("task","missing","v1");
     JSONArray ack=merge(chats,receipts,"domovoy","connection","http://office",new JSONArray().put(first));
     check(chats.length()==1&&ack.length()==1,"missing target did not create one chat and receipt");

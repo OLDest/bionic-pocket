@@ -6,12 +6,12 @@ import java.util.*;
 
 /** Routes bridge inbox replies without opening, selecting or restoring archived chats. */
 final class PocketInbox {
-    /** List enabled source connections even when the phone has no conversation for them. */
+    /** List enabled Codex inbox sources; Hermes jobs use their saved request IDs and never consume a sibling inbox. */
     static ArrayList<AssistantRegistry.Connection> connections(SharedPreferences prefs){
         ArrayList<AssistantRegistry.Connection> out=new ArrayList<>();JSONArray profiles=AssistantRegistry.profiles(prefs);
         for(int i=0;i<profiles.length();i++){
             JSONObject profile=profiles.optJSONObject(i);if(profile==null||profile.optBoolean("disabled"))continue;
-            try{AssistantRegistry.Connection connection=AssistantRegistry.current(prefs,profile.optString("id"));if(!connection.origin.isEmpty())out.add(connection);}catch(Exception ignored){}
+            try{AssistantRegistry.Connection connection=AssistantRegistry.current(prefs,profile.optString("id"));if(!connection.origin.isEmpty()&&!"hermes".equals(connection.helperId))out.add(connection);}catch(Exception ignored){}
         }
         return out;
     }
